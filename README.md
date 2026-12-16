@@ -41,7 +41,7 @@ const clientConfig = {
   sourceLanguage: 'en',       // Optional: Source language ('en', 'fr', 'es', 'auto', etc.)
   targetLanguage: 'fr',       // Optional: Target language for translation (automatically enables translation)
   saveToDashboard: true,      // Optional: Save transcription to dashboard
-  voiceId: 'FrenchFemale8'    // Optional: Voice ID for TTS voiceover (automatically enables and plays audio when received)
+  voiceId: 'FrenchFemale8'    // Optional: turns on voiceover with this voice (needs targetLanguage)
 };
 
 // 1. Create a Maestra Client
@@ -356,11 +356,15 @@ process.on('SIGINT', () => {
 
 ## 🎵 Voiceover Audio Playback
 
-When a `voiceId` is provided, the SDK enables TTS (Text-to-Speech) voiceover. In a browser, received audio is played automatically. In Node.js, the SDK does not play audio; it emits `voiceover-url` with the audio URL so you can handle playback yourself.
+Pass a `voiceId` together with a `targetLanguage` to turn on TTS (Text-to-Speech) voiceover: the server speaks each translated sentence with that voice. Without a `voiceId` the session has no voiceover. Pick a voice for your target language (see [Voice ID Configuration](#voice-id-configuration)).
+
+Voiceover must be included in your plan. If it is not, the session continues with captions and translation only.
+
+Each voiceover clip arrives as `finalized-segment-audio-url`. In a browser, the SDK also plays it automatically. In Node.js, the SDK does not play audio; it emits `voiceover-url` with the audio URL so you can handle playback yourself.
 
 ## 🎭 Automatic Voice Cloning
 
-The SDK supports automatic voice cloning functionality when enabled. This feature allows the system to clone the speaker's voice and use it for TTS generation.
+With `autoVoiceCloning: true`, the server clones the speaker's voice after a few seconds of speech and uses it for voiceover. Cloning needs a `voiceId`, which is used until the clone is ready, and a plan that includes voice cloning; otherwise the `voiceId` voice is used throughout.
 
 ### Voice Cloning Setup
 
@@ -370,7 +374,7 @@ const maestraClient = new MaestraClient({
   sourceLanguage: 'en',
   targetLanguage: 'es',
   autoVoiceCloning: true,      // Enable automatic voice cloning
-  voiceId: 'SpanishFemale2'    // Fallback voice if cloning is not available
+  voiceId: 'SpanishFemale2'    // Turns on voiceover; used until the clone is ready
 });
 
 // Voice cloning works automatically - no additional setup required
@@ -386,7 +390,7 @@ const maestraClient = new MaestraClient({
   apiKey: 'YOUR_API_KEY',
   sourceLanguage: 'en',
   targetLanguage: 'es',        // Enable translation
-  voiceId: 'SpanishFemale2'    // Voice ID automatically enables voiceover and plays audio when received
+  voiceId: 'SpanishFemale2'    // Turns on voiceover with this voice
 });
 
 // Listen for voiceover events (optional)
@@ -406,7 +410,7 @@ maestraClient.on('voiceover-autoplay-blocked', (data) => {
 
 ### Voice ID Configuration
 
-Voice IDs determine which TTS voice is used for voiceover. You can get available voice IDs from the Maestra API:
+The `voiceId` decides which TTS voice speaks the translation. Use a voice for your `targetLanguage`; you can get the available voice IDs from the Maestra API (below):
 
 ```javascript
 // Example voice IDs for different languages:
@@ -443,6 +447,11 @@ fetch('https://companion.maestrasuite.com/api/listVoices?groupByLanguage=true', 
     // Use the voiceId from the response
   });
 ```
+
+- Send your API key in the `apiKey` header (or as `Authorization: Bearer <key>`).
+- With `groupByLanguage=true`, the response is grouped by lowercase language name (`"italian"`, `"spanish"`, ...). Each voice looks like `{ "voiceId": "Isabella", "name": "Isabella", "sex": "female", "pro": false }`.
+- Voices marked `"pro": true` need a plan with pro voices; on other plans a standard voice for the language is used instead.
+- The endpoint allows 2 requests per minute, so fetch the list once and cache it.
 
 ### Voiceover Events
 
@@ -482,9 +491,10 @@ const client = new MaestraClient({
   apiKey: 'YOUR_API_KEY',
   sourceLanguage: 'en',     // Specific language code
   // sourceLanguage: 'auto', // Auto-detect language
-  // sourceLanguage: null,   // Use server/user default settings
 });
 ```
+
+Languages you pass always win over your saved Maestra Live settings, which only fill in what you leave out. With neither `sourceLanguage` nor `targetLanguage`, your saved source language is used; with only `targetLanguage`, the source language is auto-detected. Without `targetLanguage` the session is transcription only, even if translation is turned on in your saved settings.
 
 **Language Codes:** `en` (English), `es` (Spanish), `fr` (French), `de` (German), `it` (Italian), `pt` (Portuguese), `ru` (Russian), `ja` (Japanese), `ko` (Korean), `zh` (Chinese), `ar` (Arabic), `hi` (Hindi), `tr` (Turkish), `nl` (Dutch), `pl` (Polish), `af` (Afrikaans), `sq` (Albanian), `am` (Amharic), `hy` (Armenian), `az` (Azerbaijani), `eu` (Basque), `be` (Belarusian), `bn` (Bengali), `bs` (Bosnian), `bg` (Bulgarian), `ca` (Catalan), `hr` (Croatian), `cs` (Czech), `da` (Danish), `et` (Estonian), `fi` (Finnish), `gl` (Galician), `ka` (Georgian), `el` (Greek), `gu` (Gujarati), `he` (Hebrew), `hu` (Hungarian), `is` (Icelandic), `id` (Indonesian), `jv` (Javanese), `kn` (Kannada), `kk` (Kazakh), `km` (Khmer), `lo` (Lao), `la` (Latin), `lv` (Latvian), `lt` (Lithuanian), `mk` (Macedonian), `ms` (Malay), `ml` (Malayalam), `mt` (Maltese), `mr` (Marathi), `mn` (Mongolian), `ne` (Nepali), `no` (Norwegian), `fa` (Persian), `pa` (Punjabi), `ro` (Romanian), `sa` (Sanskrit), `sr` (Serbian), `si` (Sinhala), `sk` (Slovak), `sl` (Slovenian), `so` (Somali), `sw` (Swahili), `sv` (Swedish), `tl` (Tagalog), `ta` (Tamil), `te` (Telugu), `th` (Thai), `uk` (Ukrainian), `ur` (Urdu), `vi` (Vietnamese), `cy` (Welsh), `yo` (Yoruba)
 
@@ -596,8 +606,8 @@ The main client for interacting with the Maestra API.
 *   `sourceLanguage` (string): Source language code or 'auto' for detection
 *   `targetLanguage` (string): Target language for translation (automatically enables translation when specified)
 *   `saveToDashboard` (boolean): Save transcription to dashboard after session
-*   `voiceId` (string): Voice ID for TTS voiceover (automatically enables voiceover when provided)
-*   `autoVoiceCloning` (boolean): Enable automatic voice cloning (default: false)
+*   `voiceId` (string): Turns on TTS voiceover with this voice. Needs `targetLanguage`; without a `voiceId` there is no voiceover
+*   `autoVoiceCloning` (boolean): Clone the speaker's voice for voiceover, together with `voiceId` (default: false)
 *   `useVad` (boolean): Use voice activity detection (default: true)
 *   `connectionTimeout` (number): Milliseconds to wait for the server to become ready (default: 10000)
 *   `roomId` (string): Host a Maestra Live room, e.g. the `roomId` returned by `POST /api/createLiveEvent`. Audience members on the room's join link see the captions; the room's own languages apply
@@ -618,7 +628,7 @@ The main client for interacting with the Maestra API.
 *   `finalized-segment-audio-url`: Provides the TTS audio URL for a finalized segment (when `voiceId` is set).
 *   `voiceover-play`, `voiceover-ended`, `voiceover-error`, `voiceover-autoplay-blocked`, `voiceover-url`: See [Voiceover Events](#voiceover-events).
 *   `event-access`: Fired before `ready` when an event room is granted, with `{ eventMode, endsAt, event }`.
-*   `error`: Fired when an error occurs. Server refusals carry `error.code`, e.g. `event_confirmation_required`, `event_host_required` or `event_session_ended`.
+*   `error`: Fired when an error occurs. A server refusal keeps the server's reason in `error.message` (e.g. `Connection failed: Channel access denied`) and carries `error.code`, e.g. `event_confirmation_required`, `event_host_required` or `event_session_ended`; a refusal about the plan also carries `error.feature`, e.g. `REALTIME_TRANSLATION`.
 *   `disconnect`: Fired when the client disconnects from the server.
 
 ### Feeding an event room

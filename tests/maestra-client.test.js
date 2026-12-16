@@ -170,10 +170,24 @@ test('missing api key errors', async () => {
   c.connect(); assert.match((await once(c, 'error')).message, /Invalid or missing API key/);
 });
 
-test('ERROR auth message', async () => {
+test('ERROR auth message keeps the reason and adds an API key hint', async () => {
   const { wss, port } = await fakeServer(ws => ws.send(JSON.stringify({ status: 'ERROR', message: 'Authentication failed' })));
   const c = client(port); c.connect();
-  assert.match((await once(c, 'error')).message, /Authentication error/); c.stop(); wss.close();
+  assert.strictEqual((await once(c, 'error')).message, 'Connection failed: Authentication failed. Check that your API key is valid.'); c.stop(); wss.close();
+});
+
+test('ERROR keeps a non-auth reason as the server sent it', async () => {
+  const { wss, port } = await fakeServer(ws => ws.send(JSON.stringify({ status: 'ERROR', message: 'Channel access denied' })));
+  const c = client(port); c.connect();
+  assert.strictEqual((await once(c, 'error')).message, 'Connection failed: Channel access denied'); c.stop(); wss.close();
+});
+
+test('ERROR names the plan feature it is about', async () => {
+  const { wss, port } = await fakeServer(ws => ws.send(JSON.stringify({ status: 'ERROR', message: 'Feature not available for this plan', feature: 'REALTIME_TRANSLATION' })));
+  const c = client(port); c.connect();
+  const error = await once(c, 'error');
+  assert.strictEqual(error.message, 'Connection failed: Feature not available for this plan (REALTIME_TRANSLATION)');
+  assert.strictEqual(error.feature, 'REALTIME_TRANSLATION'); c.stop(); wss.close();
 });
 
 test('WAIT message errors', async () => {
@@ -185,7 +199,7 @@ test('WAIT message errors', async () => {
 test('timeout without SERVER_READY', async () => {
   const { wss, port } = await fakeServer(() => {});
   const c = client(port); c.connect();
-  assert.match((await once(c, 'error')).message, /Timeout/); c.stop(); wss.close();
+  assert.match((await once(c, 'error')).message, /did not become ready within/); c.stop(); wss.close();
 });
 
 test('connection refused errors', async () => {
