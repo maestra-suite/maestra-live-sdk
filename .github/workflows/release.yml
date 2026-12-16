@@ -1,0 +1,58 @@
+name: Release
+
+# Every merge to main publishes the next version to npm when CHANGELOG.md has
+# entries under [Unreleased] (scripts/prepare-release.js). npm trusts this
+# workflow through OIDC (trusted publishing), so no npm token is stored.
+on:
+  push:
+    branches: [main]
+
+# Serialize releases so version-bump commits never race each other.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  # Lets npm verify this workflow without a stored token.
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+      - name: Prepare version
+        id: version
+        run: echo "version=$(node scripts/prepare-release.js)" >> "$GITHUB_OUTPUT"
+
+      - name: Bump version
+        if: steps.version.outputs.version != ''
+        run: npm version ${{ steps.version.outputs.version }} --no-git-tag-version
+
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - name: Publish to npm
+        if: steps.version.outputs.version != ''
+        run: |
+          npm install -g npm@^11.5.1
+          npm publish --access public
+
+      - name: Commit version bump
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
+          git add package.json package-lock.json CHANGELOG.md
+          git commit -m "Version $VERSION is released."
+          git tag "v$VERSION"
+          git push origin HEAD:main "v$VERSION"

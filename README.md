@@ -356,7 +356,7 @@ process.on('SIGINT', () => {
 
 ## 🎵 Voiceover Audio Playback
 
-Pass a `voiceId` together with a `targetLanguage` to turn on TTS (Text-to-Speech) voiceover: the server speaks each translated sentence with that voice. Without a `voiceId` the session has no voiceover. Pick a voice for your target language (see [Voice ID Configuration](#voice-id-configuration)).
+Pass a `voiceId` together with a `targetLanguage` to turn on TTS (Text-to-Speech) voiceover: the server speaks each translated sentence with that voice. Without a `voiceId`, the voiceover settings saved in your Maestra Live account apply. Pick a voice for your target language (see [Voice ID Configuration](#voice-id-configuration)).
 
 Voiceover must be included in your plan. If it is not, the session continues with captions and translation only.
 
@@ -606,7 +606,7 @@ The main client for interacting with the Maestra API.
 *   `sourceLanguage` (string): Source language code or 'auto' for detection
 *   `targetLanguage` (string): Target language for translation (automatically enables translation when specified)
 *   `saveToDashboard` (boolean): Save transcription to dashboard after session
-*   `voiceId` (string): Turns on TTS voiceover with this voice. Needs `targetLanguage`; without a `voiceId` there is no voiceover
+*   `voiceId` (string): Turns on TTS voiceover with this voice. Needs `targetLanguage`; without a `voiceId` your saved voiceover settings apply
 *   `autoVoiceCloning` (boolean): Clone the speaker's voice for voiceover, together with `voiceId` (default: false)
 *   `useVad` (boolean): Use voice activity detection (default: true)
 *   `connectionTimeout` (number): Milliseconds to wait for the server to become ready (default: 10000)
