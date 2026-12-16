@@ -3,6 +3,8 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+
+## [1.1.1] - 2026-12-16
 ### Added
 - **Event rooms**: New `roomId`, `eventMode` (`'rehearsal'` | `'event'`) and `confirmEventStart` options host a Maestra Live room, such as one created with `POST /api/createLiveEvent`, so its audience sees the captions. The room's languages apply.
 - **`event-access` event**: Emitted when an event room is granted, with `{ eventMode, endsAt, event }`.
