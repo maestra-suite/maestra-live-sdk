@@ -8,6 +8,12 @@ All notable changes to this project will be documented in this file.
 - **`event-access` event**: Emitted when an event room is granted, with `{ eventMode, endsAt, event }`.
 - **Error codes**: Server refusals now set `error.code` (e.g. `event_confirmation_required`).
 
+### Changed
+- **Voiceover follows `voiceId`**: With the current Maestra Live server, a `voiceId` turns voiceover on for the `targetLanguage` with that voice, and without one there is no voiceover, whatever is saved in your Maestra Live settings. Plans without voiceover continue with captions only. Earlier SDK versions get this too, since they already send `voiceId`.
+
+### Fixed
+- CLI example exits with code 1 when the server refuses the connection (e.g. an invalid API key).
+
 ## [1.1.0] - 2026-10-02
 ### Added
 - **`source-ended` event**: Emitted when a file/stream source is fully read, with `{ durationSeconds }` of audio produced.

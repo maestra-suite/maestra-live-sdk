@@ -74,10 +74,16 @@ The SDK talks only to `../maestra-live-server` (`server.js`, the
   targets, so such a session is transcription only (`lib/clientLanguages.js`).
   A boolean `saveToDashboard` decides whether audio is saved (`server.js`,
   `lib/clientLanguages.js` and `clientSaveAudio`).
-- The server currently reads none of `use_vad`, `voiceId`, `voiceOverEnabled`,
-  `autoVoiceCloning`, `uid` or `sdkVersion`; voiceover comes from the user's
-  saved `voiceover` settings. `clientType` is forwarded only to Whisper Live.
-  Do not document these options as server-enforced without a server change.
+- Outside rooms, `voiceId` turns voiceover on for the target language with
+  that voice and `autoVoiceCloning` asks for a clone; without `voiceId` there
+  is no voiceover, whatever the user saved (server `lib/clientVoiceover.js`).
+  A plan without voiceover or cloning drops them with a
+  `{status: "WARNING", code: "voiceover_not_available"}` frame instead of
+  refusing, and the SDK ignores that frame. Unknown voice IDs fall back to a
+  default voice.
+- The server reads none of `use_vad`, `voiceOverEnabled`, `uid` or
+  `sdkVersion`. `clientType` is forwarded only to Whisper Live. Do not
+  document these options as server-enforced without a server change.
 - Audio: binary frames of mono 32-bit float PCM at 16 kHz. The SDK sends no
   `sampleRate`, so it relies on the server's 16000 fallback; if you change the
   rate, send `sampleRate` in the handshake. Audio is dropped until `SERVER_READY`.
