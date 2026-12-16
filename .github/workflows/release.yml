@@ -20,7 +20,8 @@ on:
       create_release:
         description: 'Create GitHub release'
         type: boolean
-        default: false
+        # Public repo: every npm version gets its GitHub release by default.
+        default: true
 
 # Serialize deploys so version-bump commits never race each other.
 concurrency:
