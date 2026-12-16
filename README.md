@@ -628,7 +628,7 @@ The main client for interacting with the Maestra API.
 *   `finalized-segment-audio-url`: Provides the TTS audio URL for a finalized segment (when `voiceId` is set).
 *   `voiceover-play`, `voiceover-ended`, `voiceover-error`, `voiceover-autoplay-blocked`, `voiceover-url`: See [Voiceover Events](#voiceover-events).
 *   `event-access`: Fired before `ready` when an event room is granted, with `{ eventMode, endsAt, event }`.
-*   `error`: Fired when an error occurs. Server refusals carry `error.code`, e.g. `event_confirmation_required`, `event_host_required` or `event_session_ended`.
+*   `error`: Fired when an error occurs. A server refusal keeps the server's reason in `error.message` (e.g. `Connection failed: Channel access denied`) and carries `error.code`, e.g. `event_confirmation_required`, `event_host_required` or `event_session_ended`; a refusal about the plan also carries `error.feature`, e.g. `REALTIME_TRANSLATION`.
 *   `disconnect`: Fired when the client disconnects from the server.
 
 ### Feeding an event room

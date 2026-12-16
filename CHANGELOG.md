@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - CLI example exits with code 1 when the server refuses the connection (e.g. an invalid API key).
+- Connection errors keep the server's reason instead of turning refusals such as `Channel access denied` into a generic "Authentication error"; plan refusals name the feature (`error.feature`), and the timeout message no longer blames the API key.
 
 ## [1.1.0] - 2026-10-02
 ### Added
