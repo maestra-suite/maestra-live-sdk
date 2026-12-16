@@ -109,14 +109,14 @@ The SDK talks only to `../maestra-live-server` (`server.js`, the
 
 ## Release
 
-- Every merge to `main` runs `.github/workflows/release.yml`: tests, then,
-  when `CHANGELOG.md` has entries under `## [Unreleased]`, it bumps the
-  version (minor with an `### Added` entry, else patch;
-  `scripts/prepare-release.js`), publishes to npm with trusted publishing
-  (OIDC, no stored token), and commits `Version X is released.` plus a `vX`
-  tag back to `main`. So a user-visible change goes under `## [Unreleased]`;
-  a change without an entry is not released. Never run `npm run release` or
-  bump `version` by hand.
+- Releases run by hand, like the captioner deploys: Actions → "Deploy to npm"
+  (`.github/workflows/release.yml`; npm trusts it by that file name) → Run
+  workflow on `main` with a patch, minor or major bump. It runs the tests,
+  bumps the version, moves the `## [Unreleased]` entries under it
+  (`scripts/prepare-release.js`), publishes to npm with trusted publishing
+  (OIDC, no stored token), and commits `Version X is released.` back to
+  `main`; "Create GitHub release" also tags it. Never run `npm run release`
+  or bump `version` by hand.
 - `docs/` is generated output; regenerate it rather than editing the HTML.
 
 ## Working tree safety

@@ -1,58 +1,104 @@
-name: Release
+# .github/workflows/release.yml
+# npm trusts this file by name (trusted publishing), so keep the file name.
+name: Deploy to npm
 
-# Every merge to main publishes the next version to npm when CHANGELOG.md has
-# entries under [Unreleased] (scripts/prepare-release.js). npm trusts this
-# workflow through OIDC (trusted publishing), so no npm token is stored.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version-bump:
+        type: choice
+        description: 'Update version number'
+        options:
+          - patch
+          - minor
+          - major
+        required: true
+      run_tests:
+        description: 'Test before deploy'
+        type: boolean
+        default: true
+      create_release:
+        description: 'Create GitHub release'
+        type: boolean
+        default: false
 
-# Serialize releases so version-bump commits never race each other.
+# Serialize deploys so version-bump commits never race each other.
 concurrency:
-  group: release
+  group: deploy-npm
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  # Lets npm verify this workflow without a stored token.
-  id-token: write
-
 jobs:
-  release:
+  deploy:
+    # Deploys only ever come from main.
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    permissions:
+      contents: write
+      # Lets npm verify this workflow without a stored token.
+      id-token: write
+    outputs:
+      new_version: ${{ steps.bump.outputs.new_version }}
+
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - name: Checkout repo
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm test
 
-      - name: Prepare version
-        id: version
-        run: echo "version=$(node scripts/prepare-release.js)" >> "$GITHUB_OUTPUT"
+      - name: Install dependencies
+        run: npm ci
 
+      - name: Run tests
+        if: ${{ inputs.run_tests }}
+        run: npm test
+
+      # bump the version and move the CHANGELOG [Unreleased] entries under it
       - name: Bump version
-        if: steps.version.outputs.version != ''
-        run: npm version ${{ steps.version.outputs.version }} --no-git-tag-version
+        id: bump
+        run: |
+          npm version ${{ inputs.version-bump }} --no-git-tag-version
+          node scripts/prepare-release.js
+          echo "new_version=$(node -p "require('./package.json').version")" >> $GITHUB_OUTPUT
 
       # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
       - name: Publish to npm
-        if: steps.version.outputs.version != ''
         run: |
           npm install -g npm@^11.5.1
           npm publish --access public
 
+      # commit the bumped version back (only after a successful publish)
       - name: Commit version bump
-        if: steps.version.outputs.version != ''
+        uses: EndBug/add-and-commit@v9
+        with:
+          message: "Version ${{ steps.bump.outputs.new_version }} is released."
+          add: "package.json package-lock.json CHANGELOG.md"
+          default_author: github_actor
         env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          git config user.name "${{ github.actor }}"
-          git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
-          git add package.json package-lock.json CHANGELOG.md
-          git commit -m "Version $VERSION is released."
-          git tag "v$VERSION"
-          git push origin HEAD:main "v$VERSION"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Separate node: only runs when the create_release checkbox is ticked,
+  # and only after a successful deploy.
+  release:
+    needs: deploy
+    if: ${{ !cancelled() && inputs.create_release && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ needs.deploy.outputs.new_version }}
+          name: v${{ needs.deploy.outputs.new_version }}
+          target_commitish: main
+          body: |
+            Release v${{ needs.deploy.outputs.new_version }} (published to npm)
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
