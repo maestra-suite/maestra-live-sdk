@@ -308,6 +308,8 @@ async function main() {
   let hadError = false;
   maestraClient.on('error', (error) => {
     hadError = true;
+    // A refused connection closes the socket and the process ends on its own
+    process.exitCode = 1;
     console.error('\n❌ An error occurred:', error.message || error);
     console.error('📋 Error details:', error);
   });
@@ -315,7 +317,7 @@ async function main() {
   maestraClient.on('disconnect', () => {
     console.log('\n🔌 Client disconnected.');
     rl.close();
-    process.exit(0);
+    process.exit(hadError ? 1 : 0);
   });
 
   maestraClient.on('transcription-stopped', () => {
