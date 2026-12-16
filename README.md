@@ -482,9 +482,10 @@ const client = new MaestraClient({
   apiKey: 'YOUR_API_KEY',
   sourceLanguage: 'en',     // Specific language code
   // sourceLanguage: 'auto', // Auto-detect language
-  // sourceLanguage: null,   // Use server/user default settings
 });
 ```
+
+Languages you pass always win over your saved Maestra Live settings, which only fill in what you leave out. With neither `sourceLanguage` nor `targetLanguage`, your saved source language is used; with only `targetLanguage`, the source language is auto-detected. Without `targetLanguage` the session is transcription only, even if translation is turned on in your saved settings.
 
 **Language Codes:** `en` (English), `es` (Spanish), `fr` (French), `de` (German), `it` (Italian), `pt` (Portuguese), `ru` (Russian), `ja` (Japanese), `ko` (Korean), `zh` (Chinese), `ar` (Arabic), `hi` (Hindi), `tr` (Turkish), `nl` (Dutch), `pl` (Polish), `af` (Afrikaans), `sq` (Albanian), `am` (Amharic), `hy` (Armenian), `az` (Azerbaijani), `eu` (Basque), `be` (Belarusian), `bn` (Bengali), `bs` (Bosnian), `bg` (Bulgarian), `ca` (Catalan), `hr` (Croatian), `cs` (Czech), `da` (Danish), `et` (Estonian), `fi` (Finnish), `gl` (Galician), `ka` (Georgian), `el` (Greek), `gu` (Gujarati), `he` (Hebrew), `hu` (Hungarian), `is` (Icelandic), `id` (Indonesian), `jv` (Javanese), `kn` (Kannada), `kk` (Kazakh), `km` (Khmer), `lo` (Lao), `la` (Latin), `lv` (Latvian), `lt` (Lithuanian), `mk` (Macedonian), `ms` (Malay), `ml` (Malayalam), `mt` (Maltese), `mr` (Marathi), `mn` (Mongolian), `ne` (Nepali), `no` (Norwegian), `fa` (Persian), `pa` (Punjabi), `ro` (Romanian), `sa` (Sanskrit), `sr` (Serbian), `si` (Sinhala), `sk` (Slovak), `sl` (Slovenian), `so` (Somali), `sw` (Swahili), `sv` (Swedish), `tl` (Tagalog), `ta` (Tamil), `te` (Telugu), `th` (Thai), `uk` (Ukrainian), `ur` (Urdu), `vi` (Vietnamese), `cy` (Welsh), `yo` (Yoruba)
 

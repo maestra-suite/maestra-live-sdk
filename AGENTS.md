@@ -66,11 +66,14 @@ The SDK talks only to `../maestra-live-server` (`server.js`, the
   and `eventMode: 'event'` needs `confirmEventStart: true`. The server sends
   `{type: "event_access", eventMode, endsAt, event}` before `SERVER_READY`, and
   refusals as `{status: "ERROR", code, message}`.
-- For API-key sessions that send a `targetLanguage`, the client's language pair
-  wins over the user's saved captioner settings; without one, the saved
-  `sourceLanguage` and translation settings apply. A boolean `saveToDashboard`
-  decides whether audio is saved (`server.js`, `clientTargetLanguage` and
-  `clientSaveAudio`).
+- In API-key sessions a language the client sends wins over the user's saved
+  captioner settings, which fill in only what it leaves out. The saved source
+  language applies only when the client sends neither `sourceLanguage` nor
+  `targetLanguage`. The SDK sends `translationEnabled: false` whenever it has
+  no `targetLanguage`, and the server then skips the saved translation
+  targets, so such a session is transcription only (`lib/clientLanguages.js`).
+  A boolean `saveToDashboard` decides whether audio is saved (`server.js`,
+  `lib/clientLanguages.js` and `clientSaveAudio`).
 - The server currently reads none of `use_vad`, `voiceId`, `voiceOverEnabled`,
   `autoVoiceCloning`, `uid` or `sdkVersion`; voiceover comes from the user's
   saved `voiceover` settings. `clientType` is forwarded only to Whisper Live.
