@@ -104,16 +104,19 @@ The SDK talks only to `../maestra-live-server` (`server.js`, the
   streaming and billing; an intentional `stop()` is never reported as an error.
 - `MAESTRA_FFMPEG_PATH` replaces the bundled FFmpeg process-wide (needed for SRT).
 - Never log API keys or raw audio (removed from the demo in `ceab0e6`).
-- Add user-visible changes to `CHANGELOG.md` under a new version heading and
+- Add user-visible changes to `CHANGELOG.md` under `## [Unreleased]` and
   keep `README.md` in step with behavior.
 
 ## Release
 
-- Releases are manual: bump `version` in `package.json` (and the lockfile),
-  add the `CHANGELOG.md` entry, then the owner runs `npm run release`. There is
-  no publish workflow; `ci.yml` only runs `npm test` on pull requests. Agents
-  describe or prepare a release; they never
-  publish, tag or bump the version unless asked.
+- Every merge to `main` runs `.github/workflows/release.yml`: tests, then,
+  when `CHANGELOG.md` has entries under `## [Unreleased]`, it bumps the
+  version (minor with an `### Added` entry, else patch;
+  `scripts/prepare-release.js`), publishes to npm with trusted publishing
+  (OIDC, no stored token), and commits `Version X is released.` plus a `vX`
+  tag back to `main`. So a user-visible change goes under `## [Unreleased]`;
+  a change without an entry is not released. Never run `npm run release` or
+  bump `version` by hand.
 - `docs/` is generated output; regenerate it rather than editing the HTML.
 
 ## Working tree safety
